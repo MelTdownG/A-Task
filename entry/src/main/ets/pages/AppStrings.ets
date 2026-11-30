@@ -15,7 +15,7 @@ export class AppStrings {
   static readonly DIALOG_NO: string = '否';
 
   static readonly TYPE_SIMPLE: string = '简单任务';
-  static readonly TYPE_LESSON: string = '课程 / 课';
+  static readonly TYPE_LESSON: string = '课程';
   static readonly TYPE_TIME_BOUND: string = '限时任务';
   static readonly TYPE_DEADLINE: string = '截止日期';
   static readonly TYPE_UNKNOWN: string = '任务';
@@ -51,4 +51,13 @@ export class AppStrings {
   static readonly MODE_MONTH: string = '月';
   static readonly BTN_BACK: string = '返回';
   static readonly CALENDAR_EMPTY_DAY: string = '这一天没有安排任何事项';
+
+  static readonly WEEKDAYS_SHORT: Array<string> = ['一', '二', '三', '四', '五', '六', '日'];
+  static readonly MONTHS_NAMES: Array<string> = [
+    '一月', '二月', '三月', '四月', '五月', '六月',
+    '七月', '八月', '九月', '十月', '十一月', '十二月'
+  ];
+  static readonly CALENDAR_ALL_DAY: string = '全天';
+  static readonly CALENDAR_DEADLINE_PREFIX: string = '禁止时间：';
+  static readonly CALENDAR_PLAN_FOR_PREFIX: string = '计划：';
 }

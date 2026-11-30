@@ -10,18 +10,11 @@ import { TaskScheduler } from './TaskScheduler';
 @ComponentV2
 struct CalendarPage {
   @Local allTasks: Array<Task> = [];
-  @Local isMonthMode: boolean = false; // false = Неделя, true = Месяц
+  @Local isMonthMode: boolean = false;
   @Local selectedDate: Date = new Date();
 
-  // Смещения относительно текущей даты (0 = текущая неделя/месяц, > 0 = будущее)
   @Local weekOffset: number = 0;
   @Local monthOffset: number = 0;
-
-  private readonly weekDayNames: Array<string> = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-  private readonly monthNames: Array<string> = [
-    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-  ];
 
   private context = getContext(this) as common.UIAbilityContext;
 
@@ -45,10 +38,9 @@ struct CalendarPage {
       });
   }
 
-  // Генерация 7 дней для режима "Неделя"
   private getWeekDays(): Array<Date> {
     const today = new Date();
-    const dayOfWeek = today.getDay(); // 0 (Вс) - 6 (Сб)
+    const dayOfWeek = today.getDay();
     const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
 
     const baseMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + diffToMonday + this.weekOffset * 7);
@@ -59,7 +51,6 @@ struct CalendarPage {
     return days;
   }
 
-  // Генерация сетки дней для режима "Месяц" (null = пустая ячейка до 1-го числа)
   private getMonthCells(): Array<Date | null> {
     const today = new Date();
     const targetMonthDate = new Date(today.getFullYear(), today.getMonth() + this.monthOffset, 1);
@@ -84,7 +75,7 @@ struct CalendarPage {
     if (this.isMonthMode) {
       const today = new Date();
       const d = new Date(today.getFullYear(), today.getMonth() + this.monthOffset, 1);
-      return `${this.monthNames[d.getMonth()]} ${d.getFullYear()}`;
+      return `${AppStrings.MONTHS_NAMES[d.getMonth()]} ${d.getFullYear()}`;
     } else {
       const days = this.getWeekDays();
       const start = days[0];
@@ -119,7 +110,8 @@ struct CalendarPage {
   private getTimeInfoText(task: Task): string {
     switch (task.type) {
       case TaskType.SIMPLE:
-        return `${AppStrings.TYPE_SIMPLE} • Весь день`;
+        // Используем константу из AppStrings
+        return `${AppStrings.TYPE_SIMPLE} • ${AppStrings.CALENDAR_ALL_DAY}`;
       case TaskType.LESSON:
         const sTime = task.startDateStr.split(' ')[1] ?? '';
         const eTime = task.endDateStr.split(' ')[1] ?? '';
@@ -127,7 +119,8 @@ struct CalendarPage {
       case TaskType.TIME_BOUND:
         return `${AppStrings.TYPE_TIME_BOUND} • ${task.startDateStr} — ${task.endDateStr}`;
       case TaskType.DEADLINE:
-        return `${AppStrings.TYPE_DEADLINE} • До ${task.endDateStr}`;
+        // Используем константу из AppStrings
+        return `${AppStrings.TYPE_DEADLINE} • ${AppStrings.CALENDAR_DEADLINE_PREFIX} ${task.endDateStr}`;
       default:
         return AppStrings.TYPE_UNKNOWN;
     }
@@ -180,7 +173,6 @@ struct CalendarPage {
 
       // Карточка календаря
       Column() {
-        // Навигация периодов (кнопка "Назад" заблокирована на текущем периоде)
         Row() {
           Button('<', { type: ButtonType.Circle })
             .width(34)
@@ -220,9 +212,8 @@ struct CalendarPage {
         .width('100%')
         .margin({ bottom: 12 })
 
-        // Заголовки дней недели (Пн - Вс)
         Row() {
-          ForEach(this.weekDayNames, (dayName: string) => {
+          ForEach(AppStrings.WEEKDAYS_SHORT, (dayName: string) => {
             Text(dayName)
               .fontSize(12)
               .fontColor(ThemeColors.TEXT_MUTED)
@@ -233,7 +224,7 @@ struct CalendarPage {
         .width('100%')
         .margin({ bottom: 8 })
 
-        // Сетка чисел (Неделя или Месяц)
+        // Сетка чисел
         if (!this.isMonthMode) {
           Row() {
             ForEach(this.getWeekDays(), (dayDate: Date) => {
@@ -264,9 +255,9 @@ struct CalendarPage {
       .borderRadius(16)
       .margin({ bottom: 14 })
 
-      // Заголовок выбранного дня
+      // Заголовок выбранного дня из AppStrings
       Row() {
-        Text(`План на ${TaskScheduler.formatDate(this.selectedDate)}`)
+        Text(`${AppStrings.CALENDAR_PLAN_FOR_PREFIX}${TaskScheduler.formatDate(this.selectedDate)}`)
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.TEXT_MAIN)
@@ -333,7 +324,6 @@ struct CalendarPage {
             ? '#FFFFFF'
             : (this.isPastDay(dayDate) ? ThemeColors.TEXT_LIGHT : ThemeColors.TEXT_MAIN)
         )
-      // Синяя точка, если на этот день есть запланированные задачи
       Circle({ width: 5, height: 5 })
         .fill(
           this.hasTasksOnDay(dayDate)
@@ -349,7 +339,6 @@ struct CalendarPage {
     .backgroundColor(this.isSameDay(dayDate, this.selectedDate) ? ThemeColors.PRIMARY : '#Transparent')
     .borderRadius(10)
     .onClick(() => {
-      // Разрешаем выбирать только сегодняшний день и будущее
       if (!this.isPastDay(dayDate)) {
         this.selectedDate = dayDate;
       }
