@@ -32,7 +32,14 @@ struct CalendarPage {
         if (jsonStr !== '') {
           const loadedRaw = JSON.parse(jsonStr) as Array<TaskDto>;
           this.allTasks = loadedRaw.map((t: TaskDto) => new Task(
-            t.id, t.title, t.type, t.repeatType, t.importance, t.startDateStr, t.endDateStr, t.isCompleted
+            t.id,
+            t.title,
+            t.type,
+            t.repeatType,
+            t.importance,
+            t.startDateStr,
+            t.endDateStr,
+            t.lastCompletedCycle ?? (t.isCompleted ? 'legacy' : '')
           ));
         }
       });
@@ -285,6 +292,7 @@ struct CalendarPage {
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(ThemeColors.TEXT_MAIN)
+
                   Text(this.getTimeInfoText(task))
                     .fontSize(12)
                     .fontColor(ThemeColors.TEXT_MUTED)
@@ -292,8 +300,9 @@ struct CalendarPage {
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)
+
                 Text(`+${task.expPoints} XP`)
-                .fontSize(13)
+                  .fontSize(13)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(ThemeColors.XP_BONUS)
               }
@@ -301,6 +310,12 @@ struct CalendarPage {
               .padding(14)
               .backgroundColor(ThemeColors.BACKGROUND_CARD)
               .borderRadius(12)
+              .onClick(() => {
+                router.pushUrl({
+                  url: 'pages/AddTaskPage',
+                  params: { taskId: task.id }
+                });
+              })
             }
           }, (task: Task): string => task.id)
         }

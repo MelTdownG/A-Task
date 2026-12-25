@@ -13,7 +13,6 @@ export enum RepeatType {
   YEARLY = 'YEARLY'
 }
 
-// Чистый интерфейс без декораторов V2 для надежного сохранения в JSON
 export interface TaskDto {
   id: string;
   title: string;
@@ -22,7 +21,8 @@ export interface TaskDto {
   importance: number;
   startDateStr: string;
   endDateStr: string;
-  isCompleted: boolean;
+  lastCompletedCycle?: string;
+  isCompleted?: boolean; // Оставлено для обратной совместимости со старыми записями на диске
 }
 
 @ObservedV2
@@ -34,6 +34,7 @@ export class Task {
   public importance: number;
   public startDateStr: string;
   public endDateStr: string;
+  public lastCompletedCycle: string;
   @Trace public isCompleted: boolean;
   public expPoints: number;
 
@@ -45,7 +46,7 @@ export class Task {
     importance: number,
     startDateStr: string,
     endDateStr: string,
-    isCompleted: boolean
+    lastCompletedCycle: string = ''
   ) {
     this.id = id;
     this.title = title;
@@ -54,11 +55,11 @@ export class Task {
     this.importance = importance;
     this.startDateStr = startDateStr;
     this.endDateStr = endDateStr;
-    this.isCompleted = isCompleted;
+    this.lastCompletedCycle = lastCompletedCycle;
+    this.isCompleted = false;
     this.expPoints = importance * 5;
   }
 
-  // Метод конвертации в чистый объект перед записью на диск
   public toDto(): TaskDto {
     return {
       id: this.id,
@@ -68,7 +69,7 @@ export class Task {
       importance: this.importance,
       startDateStr: this.startDateStr,
       endDateStr: this.endDateStr,
-      isCompleted: this.isCompleted
+      lastCompletedCycle: this.lastCompletedCycle
     };
   }
 }

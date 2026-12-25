@@ -60,4 +60,21 @@ export class AppStrings {
   static readonly CALENDAR_ALL_DAY: string = '全天';
   static readonly CALENDAR_DEADLINE_PREFIX: string = '禁止时间：';
   static readonly CALENDAR_PLAN_FOR_PREFIX: string = '计划：';
+
+  static readonly EDIT_PAGE_TITLE: string = 'Редактировать задачу';
+  static readonly BTN_UPDATE_TASK: string = 'Сохранить изменения';
+  static readonly BTN_DELETE_TASK: string = 'Удалить задачу';
+  static readonly DELETE_DIALOG_TITLE: string = 'Удаление задачи';
+  static readonly DELETE_DIALOG_MESSAGE: string = 'Вы уверены, что хотите удалить эту задачу?';
+
+  static readonly PREFS_KEY_WEEKLY_HISTORY: string = 'weekly_xp_history';
+  static readonly STATS_LAST_WEEK: string = 'Прошлая неделя';
+  static readonly STATS_AVERAGE: string = 'Средний балл';
+
+  static readonly NOTIF_TITLE_START: string = 'Задача началась';
+  static readonly NOTIF_TITLE_HOUR_LEFT: string = 'Остался 1 час!';
+  static readonly NOTIF_TITLE_END: string = 'Время задачи истекло';
+  static readonly NOTIF_BODY_START: string = 'Пора приступать: ';
+  static readonly NOTIF_BODY_HOUR_LEFT: string = 'До конца срока остался 1 час: ';
+  static readonly NOTIF_BODY_END: string = 'Срок выполнения подошёл к концу: ';
 }

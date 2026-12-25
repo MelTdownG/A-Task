@@ -1,7 +1,6 @@
 import { Task, TaskType, RepeatType } from './TaskModels';
 
 export class TaskScheduler {
-  // Форматирование Date в "YYYY-MM-DD"
   public static formatDate(d: Date): string {
     const year = d.getFullYear();
     const month = (d.getMonth() + 1).toString().padStart(2, '0');
@@ -9,7 +8,6 @@ export class TaskScheduler {
     return `${year}-${month}-${day}`;
   }
 
-  // Парсинг строки "YYYY-MM-DD" или "YYYY-MM-DD HH:mm" в объект Date
   public static parseDateTime(str: string): Date {
     const parts = str.trim().split(' ');
     const dateParts = parts[0].split('-');
@@ -26,7 +24,6 @@ export class TaskScheduler {
     return new Date(year, month, day, 0, 0, 0, 0);
   }
 
-  // Проверка совпадения дня с учетом типа повторения
   public static matchesRepeatRule(taskStart: Date, targetDay: Date, repeat: RepeatType): boolean {
     const startMidnight = new Date(taskStart.getFullYear(), taskStart.getMonth(), taskStart.getDate());
     const targetMidnight = new Date(targetDay.getFullYear(), targetDay.getMonth(), targetDay.getDate());
@@ -53,29 +50,33 @@ export class TaskScheduler {
     }
   }
 
-  // 1. Проверка для ГЛАВНОГО ЭКРАНА (Активна ли задача в текущую секунду)
-  public static isTaskActiveNow(task: Task, now: Date): boolean {
+  // Возвращает ключ активного цикла ("YYYY-MM-DD"), если задача активна сейчас, или "" если не активна
+  public static getActiveCycleKey(task: Task, now: Date): string {
     const startDt = TaskScheduler.parseDateTime(task.startDateStr);
     const endDt = TaskScheduler.parseDateTime(task.endDateStr);
     const nowMs = now.getTime();
 
     if (task.type === TaskType.SIMPLE) {
-      return TaskScheduler.matchesRepeatRule(startDt, now, task.repeatType);
+      if (TaskScheduler.matchesRepeatRule(startDt, now, task.repeatType)) {
+        return TaskScheduler.formatDate(now);
+      }
+      return '';
     }
 
     if (task.type === TaskType.LESSON) {
       if (!TaskScheduler.matchesRepeatRule(startDt, now, task.repeatType)) {
-        return false;
+        return '';
       }
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startDt.getHours(), startDt.getMinutes());
       const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), endDt.getHours(), endDt.getMinutes());
-      // Активна за 10 минут до начала и 10 минут после окончания
-      return nowMs >= (todayStart.getTime() - 600000) && nowMs <= (todayEnd.getTime() + 600000);
+      if (nowMs >= (todayStart.getTime() - 600000) && nowMs <= (todayEnd.getTime() + 600000)) {
+        return TaskScheduler.formatDate(now);
+      }
+      return '';
     }
 
     if (task.type === TaskType.TIME_BOUND) {
       const durationMs = endDt.getTime() - startDt.getTime();
-      // Проверяем, попадает ли текущий момент в один из повторяющихся интервалов
       const dayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const maxDaysLookback = Math.ceil(durationMs / 86400000) + 1;
 
@@ -85,22 +86,42 @@ export class TaskScheduler {
           const cycleStart = new Date(candidateDay.getFullYear(), candidateDay.getMonth(), candidateDay.getDate(), startDt.getHours(), startDt.getMinutes());
           const cycleEnd = new Date(cycleStart.getTime() + durationMs);
           if (nowMs >= cycleStart.getTime() && nowMs <= cycleEnd.getTime()) {
-            return true;
+            return TaskScheduler.formatDate(candidateDay);
           }
         }
       }
-      return false;
+      return '';
     }
 
     if (task.type === TaskType.DEADLINE) {
-      // Активна с момента создания и сгорает через 1 минуту после конца
-      return nowMs <= (endDt.getTime() + 60000);
+      if (task.repeatType === RepeatType.ONCE) {
+        if (nowMs <= (endDt.getTime() + 60000)) {
+          return TaskScheduler.formatDate(endDt);
+        }
+        return '';
+      } else {
+        // Для повторяющихся дедлайнов ищем ближайший предстоящий цикл сдачи
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        for (let i = 0; i <= 366; i++) {
+          const candidateDay = new Date(todayMidnight.getTime() + i * 86400000);
+          if (TaskScheduler.matchesRepeatRule(endDt, candidateDay, task.repeatType)) {
+            const cycleDeadline = new Date(candidateDay.getFullYear(), candidateDay.getMonth(), candidateDay.getDate(), endDt.getHours(), endDt.getMinutes());
+            if (nowMs <= (cycleDeadline.getTime() + 60000)) {
+              return TaskScheduler.formatDate(candidateDay);
+            }
+          }
+        }
+        return '';
+      }
     }
 
-    return false;
+    return '';
   }
 
-  // 2. Проверка для КАЛЕНДАРЯ (Есть ли задача в конкретный день)
+  public static isTaskActiveNow(task: Task, now: Date): boolean {
+    return TaskScheduler.getActiveCycleKey(task, now) !== '';
+  }
+
   public static isTaskScheduledForDate(task: Task, targetDate: Date): boolean {
     const startDt = TaskScheduler.parseDateTime(task.startDateStr);
     const endDt = TaskScheduler.parseDateTime(task.endDateStr);
